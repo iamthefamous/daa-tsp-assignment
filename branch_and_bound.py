@@ -27,8 +27,8 @@ from nearest_neighbor import nearest_neighbor
 EXCLUDED = 1e18   # weight of a forbidden edge
 FORCED = -1e15    # weight that makes an edge always enter the 1-tree
 EPS = 1e-6
-ROOT_ASCENT = (1000, 2.0, 0.99)     # iterations, first step size, step decay
-CHILD_ASCENT = (50, 0.5, 0.95)
+ROOT_ASCENT = (10000, 1.0, 100)    # max iterations, first step size, patience
+CHILD_ASCENT = (100, 0.5, 10)
 
 
 # ---------- upper bound: nearest neighbour + 2-opt + Or-opt ----------
@@ -166,21 +166,30 @@ def _one_tree(W, C, pi):
     return C[e[:, 0], e[:, 1]].sum() + pi @ (deg - 2), deg, edges
 
 
-def _ascent(W, C, pi, ub, iterations, step, decay):
-    """Subgradient ascent on the penalties. Returns the best (bound, deg, edges, pi) or None."""
-    best = None
+def _ascent(W, C, pi, ub, iterations, step, patience):
+    """Subgradient ascent on the penalties (Polyak step with momentum; the
+    step is halved when the bound stops improving).
+    Returns the best (bound, deg, edges, pi) or None if the node has no tour."""
+    best, stall, direction = None, 0, 0
     for _ in range(iterations):
         tree = _one_tree(W, C, pi)
         if tree is None:
             return None
         bound, deg, edges = tree
-        if best is None or bound > best[0]:
-            best = (bound, deg, edges, pi)
         g = deg - 2
-        if math.ceil(bound - EPS) >= ub or not g.any():
+        if not g.any():                 # the 1-tree is a tour
+            return bound, deg, edges, pi
+        if best is None or bound > best[0] + EPS:
+            best, stall = (bound, deg, edges, pi), 0
+        else:
+            stall += 1
+            if stall >= patience:
+                step, stall = step / 2, 0
+        direction = g + 0.7 * direction
+        norm = direction @ direction
+        if math.ceil(bound - EPS) >= ub or step < 1e-3 or norm == 0:
             break
-        pi = pi + step * (ub - bound) / (g @ g) * g
-        step *= decay
+        pi = pi + step * (ub - bound) / norm * direction
     return best
 
 
