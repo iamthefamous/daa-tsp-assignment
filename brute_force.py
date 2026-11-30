@@ -39,3 +39,17 @@ def estimate_seconds(n, D, sample_n=10):
     sample_seconds = time.perf_counter() - start
     growth = math.exp(math.lgamma(n) - math.lgamma(sample_n))   # (n-1)! / (sample_n-1)!
     return sample_seconds * growth * n / sample_n
+
+
+if __name__ == "__main__":
+    # Demo: real run times for small n, then estimates for the benchmark sizes.
+    from tsp_common import load_instance, tour_length
+    D = load_instance("instances/att48.tsp.txt")
+    for n in range(6, 12):
+        start = time.perf_counter()
+        tour = brute_force(D[:n, :n])
+        print(f"n = {n:3d}   tours = {math.factorial(n - 1) // 2:>9,}   best = {tour_length(D[:n, :n], tour):9.2f}"
+              f"   time = {time.perf_counter() - start:7.3f} s")
+    for n in (48, 100):
+        years = estimate_seconds(n, D) / (365.25 * 24 * 3600)
+        print(f"n = {n:3d}   tours = {math.factorial(n - 1) / 2:.1e}   not run, estimated time = {years:.1e} years")
