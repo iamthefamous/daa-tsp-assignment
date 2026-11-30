@@ -1,0 +1,18 @@
+instance,n,nn_length,nn_time_s,ga_length,ga_time_s,brute_force_length,brute_force_time,bb_length,bb_time_s,bb_status
+ali535,100,1302.76,0.000934,1115.79,12.174,not run,~1.2e+143 years (estimate),1076.44,300.015,"time limit, lower bound 1055.74 (gap 1.92%)"
+att48,48,40526.40,0.000191,34301.19,11.621,not run,~1.6e+46 years (estimate),33523.67,0.756,optimal (proven)
+att532,100,18681.78,0.000702,16036.70,12.316,not run,~1.2e+143 years (estimate),15356.44,43.371,optimal (proven)
+d198,100,22.22,0.000710,22.22,13.004,not run,~1.4e+143 years (estimate),22.22,300.011,"time limit, lower bound 21.42 (gap 3.60%)"
+d493,100,9.88,0.000709,9.77,13.050,not run,~1.2e+143 years (estimate),9.42,0.502,optimal (proven)
+d657,100,21.95,0.000749,21.77,12.955,not run,~1.2e+143 years (estimate),21.77,0.987,optimal (proven)
+d1291,100,22.21,0.000701,22.22,12.787,not run,~1.2e+143 years (estimate),22.21,300.039,"time limit, lower bound 16.33 (gap 26.47%)"
+d1655,100,6.76,0.000710,6.76,12.480,not run,~1.2e+143 years (estimate),6.76,300.047,"time limit, lower bound 6.67 (gap 1.33%)"
+fl1400,100,18.31,0.000777,18.27,12.061,not run,~1.2e+143 years (estimate),18.19,300.034,"time limit, lower bound 18.14 (gap 0.27%)"
+fl3795,100,15.21,0.000806,15.16,14.079,not run,~1.5e+143 years (estimate),15.15,29.823,optimal (proven)
+fnl4461,100,5063.57,0.000713,4252.07,15.838,not run,~1.5e+143 years (estimate),3950.06,22.173,optimal (proven)
+gr431,100,368.90,0.000896,348.77,14.837,not run,~1.5e+143 years (estimate),331.33,19.021,optimal (proven)
+pa561,100,221.59,0.000731,160.43,14.490,not run,~1.4e+143 years (estimate),158.74,0.650,optimal (proven)
+pcb3038,100,0.26,0.000762,0.25,14.810,not run,~1.4e+143 years (estimate),0.25,300.053,"time limit, lower bound 0.16 (gap 36.00%)"
+pla7397,100,1734510.55,0.000694,1495004.79,11.825,not run,~1.2e+143 years (estimate),1459054.25,3.249,optimal (proven)
+rat575,100,1492.21,0.000691,1307.65,11.983,not run,~1.2e+143 years (estimate),1214.81,300.027,"time limit, lower bound 1196.23 (gap 1.53%)"
+rl11849,100,19.04,0.000705,18.66,11.808,not run,~1.2e+143 years (estimate),18.44,4.199,optimal (proven)
