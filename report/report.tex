@@ -1,0 +1,267 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[margin=2.2cm]{geometry}
+\usepackage{lmodern}
+\usepackage[T1]{fontenc}
+\usepackage{microtype}
+\usepackage{amsmath,amssymb}
+\usepackage{booktabs}
+\usepackage{graphicx}
+\usepackage{float}
+\usepackage{caption}
+\usepackage{xcolor}
+\usepackage{enumitem}
+\usepackage{pgfplots}
+\usepackage{pgfplotstable}
+\usepackage[hidelinks]{hyperref}
+\pgfplotsset{compat=1.18}
+\setlist{itemsep=2pt,topsep=4pt}
+\captionsetup{font=small}
+% \input inside a tabular breaks \bottomrule; the TeX primitive does not
+\makeatletter\newcommand\inputrows[1]{\@@input #1 }\makeatother
+
+\title{\textbf{Travelling Salesman Problem}\\[4pt]
+\large Optimality and Time Complexity of Four Algorithms}
+\author{Asylbek Zhunusov \and Aidar Nasirov \and Emir Sakiev\\[6pt]
+\normalsize Design \& Analysis of Algorithms}
+\date{\today}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+We implemented four algorithms for the Travelling Salesman Problem (TSP) in Python~3:
+Nearest Neighbour, a Genetic Algorithm, Brute Force and Branch and Bound. We ran
+them on the 17 benchmark instances from the assignment and measured tour length and
+run time. %ABSTRACT_RESULTS%
+Code and results: \url{https://github.com/iamthefamous/daa-tsp-assignment}.
+\end{abstract}
+
+\section{The task}
+Given $n$ cities and the distance between every pair, the TSP asks for the shortest
+closed tour that visits every city exactly once. The problem is NP-hard: no known
+algorithm solves every instance quickly. For each instance we had to report the tour
+length and the run time of every algorithm, and compare them with the optimal distance.
+
+\section{The data}
+The assignment provides 17 files (\texttt{Small Benchmark Instances.zip}). Each line
+is an edge \texttt{i j distance}, and every pair of cities is present.
+\begin{itemize}
+  \item \texttt{att48} contains all 48 cities of the TSPLIB instance, with plain
+        Euclidean distances.
+  \item The other 16 files contain a \textbf{reduced version with 100 cities} (4950 edges),
+        not the full TSPLIB instance. For example, \texttt{rl11849} has 100 cities, not 11\,849.
+  \item Distances have two decimals. Some files have many zero distances
+        (for example 1500 of 4950 in \texttt{pcb3038}), so many tours have equal length.
+\end{itemize}
+\textbf{Important:} the ``Optimal Distance'' column of the given Excel sheet is the
+optimum of the \emph{full} TSPLIB instance. It does not apply to these smaller files,
+so we cannot compare our results with it directly. Instead we use Branch and Bound to
+find the true optimum of each file. Where it finishes, it \emph{proves} that the tour is
+optimal, and we measure the other algorithms against that tour.
+
+\section{Algorithms}
+All code is plain Python~3 with NumPy. Table~\ref{tab:algos} gives a short summary.
+
+\begin{table}[H]
+\centering
+\begin{tabular}{@{}llll@{}}
+\toprule
+Algorithm & Type & Time complexity & Always optimal?\\
+\midrule
+Nearest Neighbour & greedy heuristic & $O(n^2)$ & no\\
+Genetic Algorithm & metaheuristic & $O(G \cdot P \cdot n)$ & no\\
+Brute Force & exhaustive search & $O(n!)$ & yes\\
+Branch and Bound & exact search with pruning & exponential (worst case) & yes\\
+\bottomrule
+\end{tabular}
+\caption{The four algorithms. $G$ = generations, $P$ = population size.}
+\label{tab:algos}
+\end{table}
+
+\paragraph{Nearest Neighbour.} Start at city 1, always go to the closest city not yet
+visited, and finally return to the start. It is very fast but makes greedy choices that
+it can never undo, so the last edges of the tour are often long.
+
+\paragraph{Genetic Algorithm.} A population of 200 random tours evolves for 2000
+generations. Each new tour is made from two parents picked by \emph{tournament
+selection} (best of 5). They are combined with \emph{Order Crossover} (rate 0.9): a slice
+of parent~1 is kept and the rest is filled in parent~2's order. Then \emph{inversion
+mutation} (rate 0.3) reverses a random segment. The best 2 tours always survive
+(elitism). A fixed random seed (42) makes the result repeatable.
+
+\paragraph{Brute Force.} Fix city 1 as the start and try every order of the other
+$n-1$ cities. A tour and its mirror image have the same length, so $(n-1)!/2$ tours
+are measured. This guarantees the optimum but grows factorially (Section~\ref{sec:bf}).
+
+\paragraph{Branch and Bound.} The search splits the problem into smaller sub-problems
+and skips (prunes) any sub-problem whose \emph{lower bound} is not better than the best
+tour found so far.
+\begin{itemize}
+  \item \textbf{Lower bound:} the Held--Karp 1-tree bound. A 1-tree is a minimum spanning
+        tree on cities $2..n$ plus the two cheapest edges of city 1. Every tour is a 1-tree,
+        so the cheapest 1-tree is never longer than the optimal tour. City penalties are
+        adjusted by subgradient ascent to make the 1-tree look more like a tour, which
+        tightens the bound.
+  \item \textbf{Branching:} take a city with more than two 1-tree edges and two of its
+        edges $e_1, e_2$, and create three sub-problems: $e_1$ excluded; $e_1$ included and
+        $e_2$ excluded; both included.
+  \item \textbf{First upper bound:} Nearest Neighbour improved with 2-opt and Or-opt.
+\end{itemize}
+The worst case is still exponential, so we stop the search after
+\textbf{300 seconds per instance}. If time runs out, we report the best tour found and the
+proven lower bound. The true optimum lies between the two.
+
+We chose the 1-tree bound because the simpler reduced-cost-matrix bound is too weak for
+100 cities: with it, the search would almost certainly not finish.
+
+\section{Experimental setup}
+\begin{itemize}
+  \item Laptop: Intel Core i5-1235U, 30\,GB RAM, Linux. Python 3.14.4, NumPy 2.3.5.
+  \item One run per algorithm and instance. Instances were run one after another,
+        so runs did not compete for the CPU.
+  \item Times are wall-clock seconds for the algorithm only (reading the file is not included).
+  \item Command: \texttt{python3 benchmark.py}. It writes \texttt{results/results.json},
+        \texttt{results/results.csv} and the filled Excel sheet \texttt{results/TSP\_results.xlsx}.
+\end{itemize}
+
+\section{Results}
+\begin{table}[H]
+\centering
+\small
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}lr rr rr rrrc@{}}
+\toprule
+ & & \multicolumn{2}{c}{Nearest Neighbour} & \multicolumn{2}{c}{Genetic Algorithm} & \multicolumn{4}{c}{Branch and Bound}\\
+\cmidrule(lr){3-4}\cmidrule(lr){5-6}\cmidrule(l){7-10}
+Instance & $n$ & length & ms & length & s & best tour & lower bound & s & optimal?\\
+\midrule
+\inputrows{results_table.tex}
+\bottomrule
+\end{tabular}
+\caption{Tour lengths and run times. Optimal? shows \checkmark{} when Branch and Bound
+finished and proved the tour optimal. Otherwise it shows the remaining gap between the best
+tour and the lower bound after 300\,s. Brute Force is not listed because it could not be
+run (Section~\ref{sec:bf}).}
+\label{tab:results}
+\end{table}
+
+%RESULTS_TEXT%
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}
+\begin{axis}[
+  ybar, bar width=4pt, width=\textwidth, height=6.2cm,
+  ylabel={\% longer than B\&B tour}, ymin=0,
+  symbolic x coords={ali535,att48,att532,d198,d493,d657,d1291,d1655,fl1400,fl3795,fnl4461,gr431,pa561,pcb3038,pla7397,rat575,rl11849},
+  xtick=data, x tick label style={rotate=45,anchor=east,font=\small},
+  legend style={at={(0.5,1.03)},anchor=south,legend columns=2,font=\small},
+  ymajorgrids, grid style={gray!25}]
+\addplot[fill=orange!70, draw=orange!90!black] table[x=name,y=nn] {gaps.dat};
+\addplot[fill=teal!60, draw=teal!80!black] table[x=name,y=ga] {gaps.dat};
+\legend{Nearest Neighbour, Genetic Algorithm}
+\end{axis}
+\end{tikzpicture}
+\caption{How much longer the heuristic tours are than the best Branch and Bound tour
+(which is optimal where proven).}
+\label{fig:gaps}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}
+\begin{axis}[
+  ybar, bar width=3pt, width=\textwidth, height=6.2cm,
+  ymode=log, log origin=infty, ylabel={time (s), log scale},
+  symbolic x coords={ali535,att48,att532,d198,d493,d657,d1291,d1655,fl1400,fl3795,fnl4461,gr431,pa561,pcb3038,pla7397,rat575,rl11849},
+  xtick=data, x tick label style={rotate=45,anchor=east,font=\small},
+  legend style={at={(0.5,1.03)},anchor=south,legend columns=3,font=\small},
+  ymajorgrids, grid style={gray!25}]
+\addplot[fill=orange!70, draw=orange!90!black] table[x=name,y=nn] {times.dat};
+\addplot[fill=teal!60, draw=teal!80!black] table[x=name,y=ga] {times.dat};
+\addplot[fill=blue!45, draw=blue!70!black] table[x=name,y=bb] {times.dat};
+\legend{Nearest Neighbour, Genetic Algorithm, Branch and Bound}
+\end{axis}
+\end{tikzpicture}
+\caption{Run times on a log scale. Branch and Bound bars at 300\,s hit the time limit.}
+\label{fig:times}
+\end{figure}
+
+\subsection{Brute Force}\label{sec:bf}
+Brute Force checks $(n-1)!/2$ tours. We ran it for small $n$ (Figure~\ref{fig:bf}): each
+extra city multiplies the time by about $n$. For the benchmark sizes we did \textbf{not} run
+it. Instead we timed a full run on 10 cities and scaled the time up by the number of tours
+and the tour length:
+\[
+  T(n) \approx T(10)\cdot\frac{(n-1)!}{9!}\cdot\frac{n}{10}.
+\]
+\begin{table}[H]
+\centering
+\begin{tabular}{@{}rcl@{}}
+\toprule
+Cities $n$ & Instances & Estimated Brute Force time (years)\\
+\midrule
+\inputrows{brute_force_table.tex}
+\bottomrule
+\end{tabular}
+\caption{Estimated Brute Force time. The universe is about $1.4\times10^{10}$ years old.}
+\label{tab:bf}
+\end{table}
+
+\section{Correctness checks}
+We checked that the results are correct (\texttt{python3 verify.py}, Figure~\ref{fig:verify}):
+\begin{enumerate}
+  \item On the first 10 cities of every instance, Branch and Bound gives exactly the same
+        length as Brute Force (17/17).
+  \item On \texttt{att48}, Branch and Bound proves the optimum 33\,523.67. This matches the
+        known Euclidean optimum of att48 (33\,523.71). The small difference comes from the
+        distances being rounded to two decimals.
+  \item Every saved tour visits every city exactly once, its length is recomputed and
+        matches, and no tour is shorter than the proven lower bound.
+\end{enumerate}
+
+\section{Discussion}
+%DISCUSSION%
+
+\section{Conclusion}
+%CONCLUSION%
+
+\appendix
+\section{Terminal screenshots}
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth]{figures/benchmark_full.png}
+\caption{Output of the full benchmark run (\texttt{python3 benchmark.py}).}
+\label{fig:full}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth]{figures/benchmark_live.png}
+\caption{A live run on three instances (\texttt{python3 benchmark.py att48 d493 pla7397}).}
+\label{fig:live}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.85\textwidth]{figures/brute_force.png}
+\caption{Brute Force on 6--11 cities (\texttt{python3 brute\_force.py}) and the estimate for 48 and 100 cities.}
+\label{fig:bf}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.85\textwidth]{figures/verify.png}
+\caption{Correctness checks (\texttt{python3 verify.py}).}
+\label{fig:verify}
+\end{figure}
+
+\section{How to run}
+\begin{verbatim}
+pip install -r requirements.txt
+python3 benchmark.py        # all algorithms, all instances (about 45 min)
+python3 verify.py           # correctness checks
+python3 brute_force.py      # brute force growth demo
+\end{verbatim}
+
+\end{document}
