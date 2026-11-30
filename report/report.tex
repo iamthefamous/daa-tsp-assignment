@@ -7,6 +7,7 @@
 \usepackage{booktabs}
 \usepackage{graphicx}
 \usepackage{float}
+\usepackage{rotating}
 \usepackage{caption}
 \usepackage{xcolor}
 \usepackage{enumitem}
@@ -21,9 +22,8 @@
 
 \title{\textbf{Travelling Salesman Problem}\\[4pt]
 \large Optimality and Time Complexity of Four Algorithms}
-\author{Asylbek Zhunusov \and Aidar Nasirov \and Emir Sakiev\\[6pt]
-\normalsize Design \& Analysis of Algorithms}
-\date{\today}
+\author{Asylbek Zhunusov \and Aidar Nasirov \and Emir Sakiev}
+\date{Design \& Analysis of Algorithms\\[2pt] \today}
 
 \begin{document}
 \maketitle
@@ -32,7 +32,10 @@
 We implemented four algorithms for the Travelling Salesman Problem (TSP) in Python~3:
 Nearest Neighbour, a Genetic Algorithm, Brute Force and Branch and Bound. We ran
 them on the 17 benchmark instances from the assignment and measured tour length and
-run time. %ABSTRACT_RESULTS%
+run time. Branch and Bound proved the optimal tour for 10 of the 17 instances within
+300\,s. On those 10, Nearest Neighbour tours were on average 15.0\% longer than optimal
+(in under 1\,ms), and Genetic Algorithm tours 2.8\% longer (in about 13\,s). Brute Force
+could not be run: for 100 cities it would need about $10^{143}$ years.
 Code and results: \url{https://github.com/iamthefamous/daa-tsp-assignment}.
 \end{abstract}
 
@@ -145,7 +148,21 @@ run (Section~\ref{sec:bf}).}
 \label{tab:results}
 \end{table}
 
-%RESULTS_TEXT%
+Main observations from Table~\ref{tab:results} and Figures~\ref{fig:gaps}--\ref{fig:times}:
+\begin{itemize}
+  \item \textbf{Nearest Neighbour} takes under 1\,ms on every instance (0.7\,ms on average).
+        On the 10 proven instances its tours are on average \textbf{15.0\%} longer than optimal,
+        and up to 39.6\% longer (\texttt{pa561}).
+  \item \textbf{Genetic Algorithm} takes 12--16\,s. On the 10 proven instances its tours are on
+        average \textbf{2.8\%} longer than optimal (at most 7.7\%). It beats Nearest Neighbour on
+        14 of 17 instances, ties on 2 (\texttt{d198}, \texttt{d1655}) and is 0.01 longer on \texttt{d1291}.
+  \item \textbf{Branch and Bound} proved the optimum for \textbf{10 of 17} instances, in 0.5 to
+        43\,s. Four of them (\texttt{d493}, \texttt{d657}, \texttt{pa561}, \texttt{rl11849}) were
+        solved at the very first node, because the lower bound already equalled the first tour.
+        On the other 7 instances it stopped at the 300\,s limit. There, the remaining gap is small
+        for five of them (0.3--3.6\%) but large for \texttt{d1291} (26\%) and \texttt{pcb3038} (36\%).
+  \item \textbf{Brute Force} was not run on any benchmark instance (Section~\ref{sec:bf}).
+\end{itemize}
 
 \begin{figure}[H]
 \centering
@@ -221,26 +238,50 @@ We checked that the results are correct (\texttt{python3 verify.py}, Figure~\ref
 \end{enumerate}
 
 \section{Discussion}
-%DISCUSSION%
+\paragraph{Speed versus quality.} The results show the classic trade-off. Nearest
+Neighbour is fastest ($O(n^2)$) but its greedy choices cost about 15\% in tour length. The
+Genetic Algorithm spends almost 20\,000 times more time and gets within about 3\% of the
+optimum. Exact methods give the best tour but their time can explode.
+
+\paragraph{Why Brute Force is hopeless.} Going from 10 to 11 cities made Brute Force
+10 times slower (0.16\,s to 1.55\,s, Figure~\ref{fig:bf}), as the $(n-1)!$ growth predicts.
+For 48 cities the estimate is $1.6\times10^{46}$ years, and for 100 cities $10^{143}$ years.
+That is far longer than the age of the universe, so running it would be pointless.
+
+\paragraph{Why Branch and Bound works (most of the time).} Branch and Bound also has
+exponential worst-case time, but a good lower bound lets it skip almost all tours. For
+\texttt{att48} it explored only 16 nodes instead of $1.3\times10^{59}$ tours. It struggles
+where the lower bound stays far below the best tour. In \texttt{d1291} and \texttt{pcb3038},
+distances are rounded to two decimals and many are 0.00 (1500 of 4950 in \texttt{pcb3038}).
+The bound cannot rise enough there, so few branches can be pruned. On both instances a heuristic
+found a tour as short as the best Branch and Bound tour (\texttt{d1291}: 22.21 by Nearest Neighbour;
+\texttt{pcb3038}: 0.25 by the Genetic Algorithm). So that tour may well be optimal, but this is not proven.
+
+\paragraph{Limitations.} Each algorithm was run once. The Genetic Algorithm is random (fixed
+seed), so another seed gives a slightly different tour. Times depend on the computer and on
+Python. A compiled language would be much faster, but the growth rates would be the same.
 
 \section{Conclusion}
-%CONCLUSION%
+\begin{itemize}
+  \item For a quick, rough answer, use \textbf{Nearest Neighbour}: under 1\,ms, about 15\% longer than optimal.
+  \item For a good answer in reasonable time, use the \textbf{Genetic Algorithm}: about 13\,s, about 3\% longer than optimal.
+  \item \textbf{Brute Force} is only practical up to about 12--13 cities (11 cities already take 1.6\,s).
+  \item \textbf{Branch and Bound} with a strong lower bound can prove optimal tours for many
+        100-city instances in seconds (10 of 17 here), but some instances are still too hard.
+\end{itemize}
 
 \appendix
 \section{Terminal screenshots}
-\begin{figure}[H]
+\begin{sidewaysfigure}
 \centering
-\includegraphics[width=\textwidth]{figures/benchmark_full.png}
+\includegraphics[width=\textheight]{figures/benchmark_full.png}
 \caption{Output of the full benchmark run (\texttt{python3 benchmark.py}).}
 \label{fig:full}
-\end{figure}
-
-\begin{figure}[H]
-\centering
-\includegraphics[width=\textwidth]{figures/benchmark_live.png}
+\vspace{1.5em}
+\includegraphics[width=\textheight]{figures/benchmark_live.png}
 \caption{A live run on three instances (\texttt{python3 benchmark.py att48 d493 pla7397}).}
 \label{fig:live}
-\end{figure}
+\end{sidewaysfigure}
 
 \begin{figure}[H]
 \centering

@@ -25,8 +25,9 @@ open("report/results_table.tex", "w").write("\n".join(rows) + "\n")
 with open("report/gaps.dat", "w") as fh:
     fh.write("name nn ga\n")
     for r in results:
-        best = r["bb_length"]
-        fh.write(f"{r['name']} {(r['nn_length'] - best) / best * 100:.3f} {(r['ga_length'] - best) / best * 100:.3f}\n")
+        # lengths are multiples of 0.01; rounding removes float noise like -0.000
+        best, nn, ga = (round(r[k], 2) for k in ("bb_length", "nn_length", "ga_length"))
+        fh.write(f"{r['name']} {(nn - best) / best * 100:.3f} {(ga - best) / best * 100:.3f}\n")
 
 with open("report/times.dat", "w") as fh:
     fh.write("name nn ga bb\n")
